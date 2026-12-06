@@ -68,6 +68,7 @@ function App(){
   const filters=useRef<BiquadFilterNode[]>([])
   const retryCount=useRef(0)
   const animationFrame=useRef<number>(0)
+  const recoveryTimer=useRef<number|null>(null)
 
   useEffect(()=>{ if(audio.current) audio.current.volume=volume/100 },[volume])
   useEffect(()=>{ localStorage.setItem('ugn-volume',JSON.stringify(volume)); localStorage.setItem('ugn-favorites',JSON.stringify(favorites)); localStorage.setItem('ugn-model',JSON.stringify(activeModel)); localStorage.setItem('ugn-rgb',JSON.stringify(rgb)); localStorage.setItem('ugn-eq',JSON.stringify(eq)) },[volume,favorites,activeModel,rgb,eq])
@@ -157,6 +158,20 @@ function App(){
     return <><div className="page-head"><div><small>UNIVERSAL GAMING NETWORK</small><h1>{page}</h1></div></div><div className="legal-card"><p>{page==='About'?'UGN Radio is an original internet radio experience operated by Universal Gaming Network. “Beyond the Frequency.”':'UGN Radio uses the Radio Browser API to discover station metadata. Browsers may block or restrict streams due to HTTPS, CORS or broadcaster policies.'}</p><a href="https://universalgaming.us/">UGN Website</a><a href="https://discord.universalgaming.us">UGN Discord</a></div></>
   }
 
-  return <div className="app" style={{'--accent':accent,'--rgb':rgb} as React.CSSProperties}><aside className="sidebar"><button className="brand" onClick={()=>setPage('Home')}><span className="brand-mark">UGN</span><div><b>RADIO</b><small>BEYOND THE FREQUENCY</small></div></button><nav>{pages.map(p=><button key={p} className={page===p?'active':''} onClick={()=>setPage(p)}><span>{p==='Radio Room'? '◉':p==='World Explorer'? '◎':p==='Station Directory'? '≡':p==='Radio Garage'? '▣':p==='Audio Lab'? '⌁':p==='My Library'? '♡':p==='Visualizer'? '✦':p==='UGN Live'? '●':'•'}</span>{p}</button>)}</nav><div className="side-links"><a href="https://universalgaming.us/">UGN Website</a><a href="https://discord.universalgaming.us">Discord</a></div></aside><main className="main"><header className="topbar"><button className="mobile-brand" onClick={()=>setPage('Home')}>UGN RADIO</button><div className="connection"><i/> {navigator.onLine?'Network online':'Offline'}</div></header><div className="page">{renderPage()}</div></main><div className="mini-player"><div className="mini-logo">{station?.favicon?<img src={station.favicon} alt=""/>:'UGN'}</div><div className="mini-info"><small>{audio.current&&!audio.current.paused?'LIVE':'PLAYBACK'}</small><b>{station?.name||'Select a station'}</b></div><button onClick={toggle}>{audio.current&&!audio.current.paused?'Ⅱ':'▶'}</button><input aria-label="Volume" type="range" min="0" max="100" value={volume} onChange={e=>setVolumeState(+e.target.value)}/><button className="mute" onClick={()=>{setMuted(v=>{if(audio.current)audio.current.muted=!v;return !v})}}>{muted?'Unmute':'Mute'}</button></div><audio ref={audio} onPlaying={()=>setStatus('Live · playing')} onWaiting={()=>setStatus('Buffering…')} onPause={()=>setStatus('Paused')} onError={()=>setStatus('Stream unavailable or unsupported')}/></div>
+  function recoverStream(){
+    if(!station || retryCount.current>=3)return
+    retryCount.current++
+    setStatus(`Reconnecting (${retryCount.current}/3)…`)
+    if(recoveryTimer.current)window.clearTimeout(recoveryTimer.current)
+    recoveryTimer.current=window.setTimeout(()=>{
+      if(!audio.current)return
+      audio.current.load()
+      void audio.current.play().catch(()=>setStatus('Playback unavailable. Press play to retry.'))
+    },1200)
+  }
+
+  useEffect(()=>()=>{if(recoveryTimer.current)window.clearTimeout(recoveryTimer.current)},[])
+
+  return <div className="app" style={{'--accent':accent,'--rgb':rgb} as React.CSSProperties}><aside className="sidebar"><button className="brand" onClick={()=>setPage('Home')}><span className="brand-mark">UGN</span><div><b>RADIO</b><small>BEYOND THE FREQUENCY</small></div></button><nav>{pages.map(p=><button key={p} className={page===p?'active':''} onClick={()=>setPage(p)}><span>{p==='Radio Room'? '◉':p==='World Explorer'? '◎':p==='Station Directory'? '≡':p==='Radio Garage'? '▣':p==='Audio Lab'? '⌁':p==='My Library'? '♡':p==='Visualizer'? '✦':p==='UGN Live'? '●':'•'}</span>{p}</button>)}</nav><div className="side-links"><a href="https://universalgaming.us/">UGN Website</a><a href="https://discord.universalgaming.us">Discord</a></div></aside><main className="main"><header className="topbar"><button className="mobile-brand" onClick={()=>setPage('Home')}>UGN RADIO</button><div className="connection"><i/> {navigator.onLine?'Network online':'Offline'}</div></header><div className="page">{renderPage()}</div></main><div className="mini-player"><div className="mini-logo">{station?.favicon?<img src={station.favicon} alt=""/>:'UGN'}</div><div className="mini-info"><small>{audio.current&&!audio.current.paused?'LIVE':'PLAYBACK'}</small><b>{station?.name||'Select a station'}</b></div><button onClick={toggle}>{audio.current&&!audio.current.paused?'Ⅱ':'▶'}</button><input aria-label="Volume" type="range" min="0" max="100" value={volume} onChange={e=>setVolumeState(+e.target.value)}/><button className="mute" onClick={()=>{setMuted(v=>{if(audio.current)audio.current.muted=!v;return !v})}}>{muted?'Unmute':'Mute'}</button></div><audio ref={audio} onPlaying={()=>{retryCount.current=0;setStatus('Live · playing')}} onWaiting={()=>setStatus('Buffering…')} onStalled={()=>recoverStream()} onPause={()=>setStatus('Paused')} onError={()=>recoverStream()}/></div>
 }
 export default App
