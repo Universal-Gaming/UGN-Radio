@@ -42,7 +42,7 @@ function RadioScene({volume,playing,onKnob}:{volume:number;playing:boolean;onKno
 
 function App(){
   const [page,setPage]=useState<Page>('Home')
-  const [station,setStation]=useState<Station|null>(null)
+  const [station,setStation]=useState<Station|null>(()=>readStored<Station|null>('ugn-current-station',null))
   const [stations,setStations]=useState<Station[]>([])
   const [query,setQuery]=useState('')
   const [country,setCountry]=useState('')
