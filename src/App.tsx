@@ -77,6 +77,8 @@ function App(){
   async function loadStations(search='') { controller.current?.abort(); controller.current=new AbortController(); setLoading(true);setStatus('Loading live stations…'); const p=new URLSearchParams({limit:'80',hidebroken:'true',order:'votes',reverse:'true',name:search,countrycode:country.toUpperCase()});try{const data=await searchStations(p,controller.current.signal);setStations(data);setStatus(`${data.length} stations found`) }catch(e){if((e as Error).name!=='AbortError')setStatus('Directory unavailable. Check your connection.') }finally{setLoading(false)} }
   useEffect(()=>{ const timer=window.setTimeout(()=>void loadStations(),0); return()=>window.clearTimeout(timer) },[])
 
+  useEffect(()=>{if(station)localStorage.setItem('ugn-current-station',JSON.stringify(station))},[station])
+
   function setupAudioProcessing(){
     if(!audio.current || mediaSource.current) return
     try {

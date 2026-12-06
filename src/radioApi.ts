@@ -24,6 +24,7 @@ export function safeStreamUrl(value?: string) {
   try {
     const url = new URL(value)
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return null
+    if (typeof window !== 'undefined' && window.location.protocol === 'https:' && url.protocol === 'http:') url.protocol = 'https:'
     return url.href
   } catch { return null }
 }
