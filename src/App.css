@@ -5,3 +5,5 @@ a.ugn-brain-button{box-sizing:border-box;display:inline-flex;align-items:center;
 a.ugn-brain-button::before{content:"✦";color:#9beaff;font-size:1.1em}
 a.ugn-brain-button:hover{background:linear-gradient(125deg,#20476a,#583480);border-color:#a3f1ff}
 a.ugn-brain-button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+a.ugn-brain-mobile{display:none!important}@media(max-width:760px){a.ugn-brain-mobile{display:inline-flex!important;min-height:44px;margin:0 0 12px}}
